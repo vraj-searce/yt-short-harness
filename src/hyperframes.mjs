@@ -95,8 +95,9 @@ function captionGroups(ps) {
     parts.forEach((g, k) => groups.push({ words: g, natural: k + 1 < parts.length ? parts[k + 1][0].start : whole && until !== null ? until : base + v.at + v.dur + 0.45 }));
   };
   ps.scenes.forEach((s) => {
+    if (s.type !== "visual") return; // as in the html engine: only visual scenes are captioned (the hook and cta show their words)
     add(s.voice, s.start);
-    for (const st of s.type === "visual" ? s.steps || [] : []) { add(st.askVoice, s.start, { whole: true, until: s.start + (st.act ?? st.start) }); add(st.voice, s.start); }
+    for (const st of s.steps || []) { add(st.askVoice, s.start, { whole: true, until: s.start + (st.act ?? st.start) }); add(st.voice, s.start); }
   });
   groups.sort((a, b) => a.words[0].start - b.words[0].start);
   return groups.map((g, i) => {

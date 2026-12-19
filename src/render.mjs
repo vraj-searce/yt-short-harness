@@ -54,13 +54,32 @@ export async function render(story, out, { fps = 60, scale = 1, draft = false, v
       mixed = await soundtrack(story, cues, voice, audio, sound);
       log(`sound: ${mixed.lines} narration line${mixed.lines === 1 ? "" : "s"}, ${mixed.sounds} effects${mixed.music ? ", music" : ""}`);
     }
-    await encode(story, out, page, { fps, scale, draft, audio });
+    // into a side file first, so a failed render leaves the last good video in place
+    const part = out.replace(/\.mp4$/, ".part.mp4");
+    try {
+      await encode(story, part, page, { fps, scale, draft, audio });
+      fs.renameSync(part, out);
+    } finally {
+      fs.rmSync(part, { force: true });
+    }
   } finally {
     await browser.close();
     if (audio) fs.rmSync(audio, { force: true });
   }
   if (errors.length) throw new Error("engine error during render: " + errors.join("\n"));
   return { issues, sound: mixed };
+}
+
+/** A frame's screenshot; a stalled one (the machine was busy or asleep) is taken again: frames depend only on t. */
+async function shot(page, tries = 3) {
+  for (let k = 1; ; k++) {
+    try {
+      return await page.screenshot({ type: "png", timeout: 30000 * k });
+    } catch (e) {
+      if (k >= tries || e.name !== "TimeoutError") throw e;
+      log(`a frame's screenshot stalled; taking it again (${k} of ${tries - 1})`);
+    }
+  }
 }
 
 /** Step the page through every frame and pipe the frames (and the sound track, if any) into ffmpeg. */
@@ -79,7 +98,7 @@ async function encode(story, out, page, { fps, scale, draft, audio }) {
   const started = Date.now();
   for (let f = 0; f < n; f++) {
     await page.evaluate((t) => window.renderAt(t), Math.min(story.duration, (f / fps) * k));
-    const png = await page.screenshot({ type: "png" });
+    const png = await shot(page);
     if (!ff.stdin.write(png)) await new Promise((r) => ff.stdin.once("drain", r));
     if (f % (fps * 5) === 0 && f) {
       const el = (Date.now() - started) / 1000;

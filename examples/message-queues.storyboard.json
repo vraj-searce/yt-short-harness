@@ -1,0 +1,455 @@
+{
+  "title": "Message queues explained for system design interviews",
+  "description": "Why calling a slow service directly breaks checkout during a spike, and how a message queue fixes it by accepting work now and processing it later. Covers buffering a burst, surviving an outage and backpressure when the queue fills. Practise it at whiteboard.venv.in.",
+  "hashtags": [
+    "#shorts",
+    "#systemdesign",
+    "#messagequeue",
+    "#backend"
+  ],
+  "scenes": [
+    {
+      "type": "visual",
+      "headline": "A sale hits. Checkouts fail.",
+      "stage": "flow",
+      "nodes": [
+        {
+          "id": "users",
+          "label": "Customers",
+          "icon": "users",
+          "col": 0,
+          "row": 1
+        },
+        {
+          "id": "api",
+          "label": "Checkout",
+          "icon": "service",
+          "col": 1,
+          "row": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "users",
+          "to": "api"
+        }
+      ],
+      "steps": [
+        {
+          "say": "A sale hits. Checkouts fail.",
+          "do": [
+            {
+              "type": "send",
+              "from": "users",
+              "to": "api",
+              "n": 6,
+              "color": "pen"
+            },
+            {
+              "type": "state",
+              "node": "api",
+              "state": "down",
+              "with": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "visual",
+      "label": "The simple way",
+      "headline": "Checkout waits on payment",
+      "stage": "flow",
+      "nodes": [
+        {
+          "id": "users",
+          "label": "Customers",
+          "icon": "users",
+          "col": 0,
+          "row": 1
+        },
+        {
+          "id": "api",
+          "label": "Checkout",
+          "icon": "service",
+          "col": 1,
+          "row": 1
+        },
+        {
+          "id": "pay",
+          "label": "Payment",
+          "icon": "server",
+          "col": 2,
+          "row": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "users",
+          "to": "api"
+        },
+        {
+          "from": "api",
+          "to": "pay"
+        }
+      ],
+      "steps": [
+        {
+          "say": "Checkout calls payment directly and waits.",
+          "do": [
+            {
+              "type": "send",
+              "from": "users",
+              "to": "api",
+              "n": 2,
+              "color": "ink"
+            },
+            {
+              "type": "send",
+              "from": "api",
+              "to": "pay",
+              "n": 2,
+              "back": true,
+              "color": "accent"
+            }
+          ]
+        },
+        {
+          "ask": "Six orders arrive at once. Then what?",
+          "say": "Payment overloads. Checkouts time out.",
+          "do": [
+            {
+              "type": "send",
+              "from": "users",
+              "to": "api",
+              "n": 6,
+              "color": "ink"
+            },
+            {
+              "type": "send",
+              "from": "api",
+              "to": "pay",
+              "n": 6,
+              "color": "pen",
+              "with": true
+            },
+            {
+              "type": "state",
+              "node": "pay",
+              "state": "hot"
+            },
+            {
+              "type": "note",
+              "node": "api",
+              "text": "timed out",
+              "color": "pen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "visual",
+      "label": "The consequence",
+      "headline": "One failure spreads",
+      "stage": "flow",
+      "nodes": [
+        {
+          "id": "users",
+          "label": "Customers",
+          "icon": "users",
+          "col": 0,
+          "row": 1
+        },
+        {
+          "id": "api",
+          "label": "Checkout",
+          "icon": "service",
+          "col": 1,
+          "row": 1
+        },
+        {
+          "id": "pay",
+          "label": "Payment",
+          "icon": "server",
+          "col": 2,
+          "row": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "users",
+          "to": "api"
+        },
+        {
+          "from": "api",
+          "to": "pay"
+        }
+      ],
+      "steps": [
+        {
+          "say": "If payment goes down, checkout fails too.",
+          "do": [
+            {
+              "type": "state",
+              "node": "pay",
+              "state": "down"
+            },
+            {
+              "type": "send",
+              "from": "api",
+              "to": "pay",
+              "n": 3,
+              "color": "pen"
+            }
+          ]
+        },
+        {
+          "say": "Customers see errors for a working checkout.",
+          "do": [
+            {
+              "type": "send",
+              "from": "api",
+              "to": "users",
+              "n": 4,
+              "color": "pen"
+            },
+            {
+              "type": "note",
+              "node": "users",
+              "text": "errors",
+              "color": "pen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "visual",
+      "label": "The fix",
+      "headline": "*Accept now*, charge later",
+      "stage": "queue",
+      "capacity": 8,
+      "workers": 1,
+      "noun": "orders",
+      "source": "Checkout",
+      "target": "Payment",
+      "steps": [
+        {
+          "say": "Instead, checkout drops each order in a line and replies.",
+          "do": [
+            {
+              "type": "push",
+              "n": 6
+            },
+            {
+              "type": "note",
+              "node": "source",
+              "text": "replied",
+              "color": "accent"
+            }
+          ]
+        },
+        {
+          "ask": "How many orders are lost?",
+          "say": "None. Payment works through them, oldest first. That's a message queue.",
+          "do": [
+            {
+              "type": "work",
+              "n": 3
+            },
+            {
+              "type": "readout",
+              "text": "0 lost",
+              "tone": "good"
+            }
+          ]
+        },
+        {
+          "say": "If payment goes down, orders wait.",
+          "do": [
+            {
+              "type": "mark",
+              "node": "target",
+              "mark": "cross",
+              "color": "pen",
+              "text": "down"
+            },
+            {
+              "type": "push",
+              "n": 2
+            },
+            {
+              "type": "mark",
+              "node": "queue",
+              "mark": "glow",
+              "color": "accent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "visual",
+      "label": "The trade-off",
+      "headline": "A full queue pushes back",
+      "say": "This queue holds only four.",
+      "stage": "queue",
+      "capacity": 4,
+      "workers": 1,
+      "waiting": 3,
+      "noun": "orders",
+      "source": "Checkout",
+      "target": "Payment",
+      "steps": [
+        {
+          "ask": "Three wait, six arrive. How many fit?",
+          "say": "One. The other five are refused.",
+          "do": [
+            {
+              "type": "push",
+              "n": 6
+            }
+          ]
+        },
+        {
+          "say": "So checkout must slow down. That's backpressure.",
+          "do": [
+            {
+              "type": "note",
+              "node": "source",
+              "text": "slow down",
+              "color": "pen"
+            },
+            {
+              "type": "work",
+              "n": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "visual",
+      "label": "Recap",
+      "headline": "Decouple with a queue",
+      "stage": "flow",
+      "nodes": [
+        {
+          "id": "api",
+          "label": "Checkout",
+          "icon": "service",
+          "col": 0,
+          "row": 0
+        },
+        {
+          "id": "pay",
+          "label": "Payment",
+          "icon": "server",
+          "col": 2,
+          "row": 0
+        },
+        {
+          "id": "api2",
+          "label": "Checkout",
+          "icon": "service",
+          "col": 0,
+          "row": 1
+        },
+        {
+          "id": "q",
+          "label": "Queue",
+          "icon": "queue",
+          "col": 1,
+          "row": 1
+        },
+        {
+          "id": "pay2",
+          "label": "Payment",
+          "icon": "server",
+          "col": 2,
+          "row": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "api",
+          "to": "pay"
+        },
+        {
+          "from": "api2",
+          "to": "q"
+        },
+        {
+          "from": "q",
+          "to": "pay2"
+        }
+      ],
+      "steps": [
+        {
+          "say": "Without a queue, one slow service breaks checkout.",
+          "do": [
+            {
+              "type": "readout",
+              "text": "without a queue",
+              "tone": "bad"
+            },
+            {
+              "type": "state",
+              "node": "pay",
+              "state": "down"
+            },
+            {
+              "type": "send",
+              "from": "api",
+              "to": "pay",
+              "n": 2,
+              "color": "pen"
+            },
+            {
+              "type": "state",
+              "node": "api",
+              "state": "down"
+            }
+          ]
+        },
+        {
+          "say": "With one, orders wait until the queue fills.",
+          "do": [
+            {
+              "type": "readout",
+              "text": "with a queue",
+              "tone": "good"
+            },
+            {
+              "type": "state",
+              "node": "pay2",
+              "state": "down"
+            },
+            {
+              "type": "send",
+              "from": "api2",
+              "to": "q",
+              "n": 3,
+              "color": "accent"
+            },
+            {
+              "type": "note",
+              "node": "api2",
+              "text": "still up",
+              "color": "accent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "cta",
+      "headline": "Practise designing with queues",
+      "sub": "40 practice problems, graded at your level.",
+      "say": "Practise designing with queues at whiteboard dot venv dot in.",
+      "icon": "queue"
+    }
+  ],
+  "topic": "Message queues"
+}

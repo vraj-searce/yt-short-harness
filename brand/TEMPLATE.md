@@ -74,6 +74,8 @@ The A/B test on "Message queues" (2026-12-19) picked this frame over HyperFrames
   - the one chip the story follows (the running example) is violet throughout (asked of the HyperFrames planner; not yet built in the html engine);
   - owner colours stay for owners.
 
+**Reference short:** `examples/message-queues.storyboard.json` (rendered as `shorts/message-queues-v2/`), the version picked after the second A/B.
+
 **Built in since (2026-12-19).** In the html engine:
 - the queue stage is drawn as a row of cards (sender, worker) over a full-width queue; refused items pile up in coral beside the sender;
 - flow cards are bigger;

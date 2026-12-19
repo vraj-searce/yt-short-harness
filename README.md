@@ -237,7 +237,9 @@ The engine works out what follows from the steps: which keys move when a server 
 owner under a new modulus, which packets stop at a server that's down (and get no reply), how many requests a
 bucket lets through, how many jobs a full queue drops. The narration never has to state those numbers, and the fact
 check (above) catches a line that describes them wrongly. See `examples/consistent-hashing.storyboard.json` (cells, flow, two rings, bars) and
-`examples/caching.storyboard.json` (two flows, a sequence and your own poster image).
+`examples/caching.storyboard.json` (two flows, a sequence and your own poster image), and
+`examples/message-queues.storyboard.json` (the agreed look: a drawn hook, arrivals that wait during the question, the
+queue stage with a refused pile, the recap as two wide rows, and a closing-card icon).
 
 ## The HyperFrames engine (`--engine hyperframes` or `both`)
 
