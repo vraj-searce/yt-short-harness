@@ -1,0 +1,94 @@
+{
+  "topic": "Consistent hashing",
+  "title": "Consistent hashing: add a server, move a slice",
+  "description": "With key mod N, adding one cache server moves most keys and every moved key is a miss. A hash ring moves only the keys in the new server's slice. Practise it at whiteboard.venv.in",
+  "hashtags": ["#shorts", "#systemdesign", "#consistenthashing", "#softwareengineering"],
+  "scenes": [
+    {
+      "type": "hook",
+      "text": "Add one cache server and _most keys_ move.",
+      "sub": "Here's why, and the fix interviewers expect."
+    },
+    {
+      "type": "visual",
+      "label": "The obvious way",
+      "headline": "Pick a server with key mod N",
+      "stage": "cells",
+      "cells": 12,
+      "cols": 4,
+      "groups": ["Server 0", "Server 1", "Server 2", "Server 3"],
+      "steps": [
+        { "caption": "Three servers: each key goes to *key mod 3*.", "do": [{ "type": "fill", "mod": 3, "label": "key mod 3" }] },
+        { "caption": "Add a fourth server, and the rule changes.", "do": [{ "type": "fill", "mod": 4, "label": "key mod 4" }] }
+      ]
+    },
+    {
+      "type": "visual",
+      "label": "Why it hurts",
+      "headline": "A moved key is a cache miss",
+      "stage": "flow",
+      "nodes": [
+        { "id": "app", "label": "App", "icon": "service", "col": 0, "row": 0 },
+        { "id": "cache", "label": "Cache", "icon": "cache", "col": 1, "row": 0 },
+        { "id": "db", "label": "Database", "icon": "database", "col": 1, "row": 1 }
+      ],
+      "edges": [{ "from": "app", "to": "cache" }, { "from": "cache", "to": "db" }],
+      "steps": [
+        { "caption": "Normally the cache answers almost every read.", "do": [{ "type": "send", "from": "app", "to": "cache", "n": 4, "back": true, "color": "accent" }] },
+        { "caption": "After the reshuffle, reads miss and fall through.", "do": [
+          { "type": "send", "from": "app", "to": "cache", "n": 3 },
+          { "type": "send", "from": "cache", "to": "db", "n": 6, "color": "pen" },
+          { "type": "meter", "node": "db", "value": 0.95, "with": true },
+          { "type": "state", "node": "db", "state": "hot" }
+        ] }
+      ]
+    },
+    {
+      "type": "visual",
+      "label": "The fix",
+      "headline": "Put servers and keys on one ring",
+      "stage": "ring",
+      "servers": [{ "id": "A", "angle": 30 }, { "id": "B", "angle": 150 }, { "id": "C", "angle": 265 }],
+      "keys": 12,
+      "steps": [
+        { "caption": "Each key walks clockwise to the next server.", "do": [{ "type": "assign" }] },
+        { "caption": "Add server D: it takes one slice, nothing more.", "do": [{ "type": "add", "id": "D", "angle": 95 }] }
+      ]
+    },
+    {
+      "type": "visual",
+      "label": "In practice",
+      "headline": "Uneven slices? Virtual nodes.",
+      "stage": "ring",
+      "servers": [{ "id": "A", "angle": 10 }, { "id": "B", "angle": 70 }, { "id": "C", "angle": 215 }],
+      "keys": 18,
+      "steps": [
+        { "caption": "Random spots give uneven slices, so uneven load.", "do": [{ "type": "assign" }] },
+        { "caption": "Give each server several spots on the ring.", "do": [{ "type": "vnodes", "per": 3 }] }
+      ]
+    },
+    {
+      "type": "visual",
+      "label": "The difference",
+      "headline": "Keys moved when a 4th server joins",
+      "stage": "bars",
+      "unit": "%",
+      "max": 100,
+      "bars": [{ "label": "key mod N", "value": 75, "tone": "bad" }, { "label": "Ring", "value": 25, "tone": "good" }],
+      "steps": [
+        { "caption": "The ring moves about *1/N* of keys, not most.", "do": [{ "type": "mark", "node": "Ring", "mark": "check", "color": "accent" }] }
+      ]
+    },
+    {
+      "type": "text",
+      "label": "In the interview",
+      "headline": "Say it in one line.",
+      "body": "Servers and keys hash onto a ring; a key belongs to the next server clockwise, so adding one moves only its slice."
+    },
+    {
+      "type": "cta",
+      "headline": "Practise it with a rubric at your level.",
+      "sub": "Free to start"
+    }
+  ]
+}

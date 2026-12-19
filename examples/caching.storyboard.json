@@ -1,0 +1,104 @@
+{
+  "topic": "Caching",
+  "title": "Why your database melts at lunchtime",
+  "description": "A read-heavy app sends the same questions to its database again and again. A cache remembers the answers. Here is where it goes, and the trade-off interviewers ask about. Practise it at whiteboard.venv.in",
+  "hashtags": ["#shorts", "#systemdesign", "#caching", "#softwareengineering"],
+  "scenes": [
+    {
+      "type": "hook",
+      "text": "Your database is answering the *same question* all day.",
+      "sub": "Say, everyone opening the same home page at lunch."
+    },
+    {
+      "type": "visual",
+      "label": "Why it breaks",
+      "headline": "Every read goes all the way down",
+      "stage": "flow",
+      "nodes": [
+        { "id": "users", "label": "Users", "icon": "users", "col": 0, "row": 0 },
+        { "id": "api", "label": "API", "icon": "service", "col": 1, "row": 0 },
+        { "id": "db", "label": "Database", "icon": "database", "col": 1, "row": 1 }
+      ],
+      "edges": [{ "from": "users", "to": "api" }, { "from": "api", "to": "db", "label": "same query" }],
+      "steps": [
+        { "caption": "A thousand people ask for the same page.", "do": [
+          { "type": "send", "from": "users", "to": "api", "n": 6 },
+          { "type": "send", "from": "api", "to": "db", "n": 6, "with": true }
+        ] },
+        { "caption": "The database works out the same answer each time.", "do": [
+          { "type": "send", "from": "api", "to": "db", "n": 8, "color": "pen" },
+          { "type": "meter", "node": "db", "value": 0.95, "with": true },
+          { "type": "state", "node": "db", "state": "hot" },
+          { "type": "note", "node": "db", "text": "slow, then down", "color": "pen" }
+        ] }
+      ]
+    },
+    {
+      "type": "visual",
+      "label": "The fix",
+      "headline": "Remember answers that are asked again",
+      "stage": "flow",
+      "nodes": [
+        { "id": "api", "label": "API", "icon": "service", "col": 0, "row": 0 },
+        { "id": "cache", "label": "Cache", "icon": "cache", "col": 1, "row": 0 },
+        { "id": "db", "label": "Database", "icon": "database", "col": 1, "row": 1 }
+      ],
+      "edges": [{ "from": "api", "to": "cache", "label": "check first" }, { "from": "cache", "to": "db" }],
+      "steps": [
+        { "caption": "First read misses, fetches, and keeps the answer.", "do": [
+          { "type": "send", "from": "api", "to": "cache", "color": "pen" },
+          { "type": "send", "from": "cache", "to": "db", "back": true },
+          { "type": "count", "node": "cache", "text": "1" }
+        ] },
+        { "caption": "Every read after that stops at the cache.", "do": [
+          { "type": "send", "from": "api", "to": "cache", "n": 7, "back": true, "color": "accent" },
+          { "type": "mark", "node": "cache", "mark": "glow", "color": "accent", "with": true },
+          { "type": "readout", "text": "database: one query", "tone": "good" }
+        ] }
+      ]
+    },
+    {
+      "type": "visual",
+      "label": "The catch",
+      "headline": "A cached answer can go stale",
+      "stage": "sequence",
+      "actors": [
+        { "id": "api", "label": "API", "icon": "service" },
+        { "id": "cache", "label": "Cache", "icon": "cache" },
+        { "id": "db", "label": "Database", "icon": "database" }
+      ],
+      "steps": [
+        { "caption": "The price changes in the database, not the cache.", "do": [
+          { "type": "msg", "from": "api", "to": "db", "text": "price = 12" },
+          { "type": "msg", "from": "api", "to": "cache", "text": "GET price" },
+          { "type": "msg", "from": "cache", "to": "api", "text": "10 (stale)", "style": "reply" },
+          { "type": "note", "node": "cache", "text": "old answer", "color": "pen" }
+        ] },
+        { "caption": "So delete the cached copy whenever you write.", "do": [
+          { "type": "msg", "from": "api", "to": "cache", "text": "DELETE price" },
+          { "type": "msg", "from": "api", "to": "cache", "text": "GET price" },
+          { "type": "msg", "from": "cache", "to": "db", "text": "miss: read" }
+        ] }
+      ]
+    },
+    {
+      "type": "list",
+      "label": "In the interview",
+      "headline": "Say these three things",
+      "items": ["Where it sits on the read path", "How long an answer lives (TTL)", "What happens when data changes"]
+    },
+    {
+      "type": "image",
+      "src": "whiteboard-studio-poster.jpg",
+      "headline": "Then practise it on a real problem",
+      "cam": [[0, 0.5, 0.5, 1.0], [5, 0.5, 0.48, 1.18]],
+      "marks": [{ "type": "underline", "region": "headline", "color": "accent", "at": 1.4 }],
+      "caption": "Graded at your level, with the reason for every verdict."
+    },
+    {
+      "type": "cta",
+      "headline": "Your first problem is a few minutes away.",
+      "sub": "Free to start"
+    }
+  ]
+}

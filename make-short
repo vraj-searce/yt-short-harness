@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Topic in, YouTube Short out.   ./make-short "Consistent hashing"     (see README.md for options)
+set -euo pipefail
+cd "$(dirname "$0")"
+exec node src/cli.mjs "$@"

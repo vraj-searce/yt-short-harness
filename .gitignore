@@ -1,0 +1,8 @@
+.env
+.env.*
+node_modules/
+tools/.bin/
+tools/.venv/
+shorts/
+.DS_Store
+*.log

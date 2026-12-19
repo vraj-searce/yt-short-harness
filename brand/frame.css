@@ -1,0 +1,63 @@
+/* Whiteboard Studio brand frame for 1080×1920 Shorts: the palette, type, background, brand chip, scene label and
+   headline, captions and step dots. Both engines use it: engine/engine.css imports it, and the HyperFrames page
+   (src/hyperframes.mjs) inlines it. See brand/TEMPLATE.md for the layout. */
+:root {
+  --bg: oklch(0.158 0.008 278);
+  --bg-deep: oklch(0.12 0.008 278);
+  --ink: oklch(0.965 0.004 278);
+  --ink-2: oklch(0.86 0.008 278);
+  --ink-3: oklch(0.76 0.012 278);
+  --ink-4: oklch(0.56 0.012 278);
+  --accent: oklch(0.73 0.148 292);
+  --accent-text: oklch(0.83 0.1 292);
+  --pen: oklch(0.72 0.17 32);
+  --good: oklch(0.78 0.15 150);
+  /* owners in visual scenes (servers, shards, groups): distinct from the violet accent and the coral pen */
+  --g0: oklch(0.8 0.12 195);
+  --g1: oklch(0.84 0.13 85);
+  --g2: oklch(0.75 0.15 345);
+  --g3: oklch(0.76 0.12 248);
+  --g4: oklch(0.8 0.15 145);
+  --g5: oklch(0.74 0.12 310);
+  --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --sans: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --hand: "Caveat", "Bricolage Grotesque", cursive;
+}
+/* background: the canvas's dot grid, lit from behind */
+.bg { position: absolute; inset: 0; background: var(--bg); }
+.bg-glow { position: absolute; width: 1500px; height: 1500px; left: 50%; top: 50%; margin: -750px 0 0 -750px;
+  background: radial-gradient(closest-side, oklch(0.73 0.148 292 / 0.20), oklch(0.73 0.148 292 / 0.06) 55%, transparent 100%); }
+.bg-grid { position: absolute; inset: -60px; background-image: radial-gradient(oklch(1 0 0 / 0.08) 1.3px, transparent 1.7px);
+  background-size: 34px 34px; -webkit-mask-image: radial-gradient(75% 60% at 50% 45%, #000 30%, transparent 85%); }
+.bg-vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, oklch(0.08 0.006 278 / 0.85) 100%); }
+
+/* persistent brand */
+.brand-chip { position: absolute; left: 80px; top: 158px; display: flex; align-items: center; gap: 14px; }
+.brand-chip img { width: 44px; height: 44px; }
+.brand-chip span { font: 700 30px/1 var(--display); letter-spacing: -0.025em; color: var(--ink-2); }
+
+/* type */
+.label { font: 500 30px/1 var(--mono); color: var(--accent-text); display: flex; align-items: center; gap: 16px; }
+.label::after { content: ""; width: 48px; height: 2px; background: oklch(0.73 0.148 292 / 0.55); order: 0; }
+.label .label-text { order: 1; color: var(--ink-2); font-family: var(--sans); font-weight: 600; }
+.display { font-family: var(--display); font-weight: 700; letter-spacing: -0.038em; line-height: 1.04; text-wrap: balance; }
+.xl { font-size: 112px; }
+.lg { font-size: 88px; }
+.md { font-size: 72px; }
+.body { font: 450 42px/1.4 var(--sans); color: var(--ink-3); letter-spacing: -0.01em; text-wrap: pretty; }
+.vis-caption { position: absolute; left: 70px; width: 940px; text-align: center; font: 600 46px/1.24 var(--sans); letter-spacing: -0.015em;
+  color: var(--ink); text-wrap: balance; }
+.vis-dots { position: absolute; left: 0; width: 1080px; display: flex; justify-content: center; gap: 14px; }
+.vis-dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-4); }
+
+/* copy block, captions and the closing card */
+.copy { position: absolute; left: 80px; width: 880px; }
+.cta-url { display: inline-block; padding: 26px 46px; border-radius: 999px; background: var(--accent); color: oklch(0.2 0.05 292);
+  font: 700 46px/1 var(--sans); letter-spacing: -0.01em; box-shadow: 0 24px 70px -12px oklch(0.73 0.148 292 / 0.6); }
+.cta-pic { display: flex; justify-content: center; }
+.brand-big { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.brand-big img { width: 84px; height: 84px; }
+.brand-big span { font: 700 60px/1 var(--display); letter-spacing: -0.03em; }
+.subs { position: absolute; left: 70px; right: 70px; text-align: center; font: 700 52px/1.18 var(--sans); letter-spacing: -0.012em;
+  color: var(--ink); text-wrap: balance; text-shadow: 0 2px 18px oklch(0.12 0.01 278 / 0.9); }

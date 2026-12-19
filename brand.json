@@ -1,0 +1,53 @@
+{
+  "name": "Whiteboard Studio",
+  "logo": "logo.svg",
+  "url": "whiteboard.venv.in",
+  "pace": 1.375,
+  "planner": {
+    "cli": "codex",
+    "effort": "high"
+  },
+  "narrator": {
+    "provider": "elevenlabs",
+    "voice": "Aravinda C.",
+    "voiceId": "IY8nsD2RIP5N4FFQLaT3",
+    "model": "eleven_v4_turbo",
+    "settings": {
+      "stability": 0.45,
+      "similarity_boost": 0.8,
+      "style": 0.2,
+      "use_speaker_boost": true,
+      "speed": 1.2
+    },
+    "pronounce": {
+      "venv": "V-E-N-V"
+    },
+    "fallback": {
+      "provider": "edge",
+      "voice": "en-US-AndrewMultilingualNeural",
+      "rate": "+10%"
+    }
+  },
+  "sound": {
+    "effects": true,
+    "effectsGain": 0.5,
+    "music": null,
+    "musicGain": 0.12
+  },
+  "accent": "oklch(0.73 0.148 292)",
+  "accentText": "oklch(0.83 0.1 292)",
+  "audience": "engineers preparing for system design interviews, from complete beginners to senior",
+  "voice": "Plain, calm and exact. Explain why before what. Short sentences. No hype, no emojis, no exclamation marks. British spelling for 'practise' (the verb) and 'practice' (the noun), as the product writes it.",
+  "facts": [
+    "Whiteboard Studio teaches system design from first principles: every concept starts from the question an interviewer asks and what breaks without it.",
+    "38 concept cards, each with the question behind it, trade-offs, common mistakes and a diagram.",
+    "16 Foundations lessons for complete beginners, about two hours in all, checked on the canvas as you build.",
+    "40 practice problems across backend and AI systems, in a week-by-week plan shaped by your level, track and time.",
+    "Hints start as a question and get more specific only if you ask again.",
+    "Every attempt is graded against a fixed rubric for the problem, at your level (junior, mid, senior or staff), and every verdict comes with its reason.",
+    "On Trial and Premium, an AI interviewer asks follow-up questions about your design and reviews your answers.",
+    "Any design you draw can get a design review with concrete changes you apply in one click.",
+    "One daily problem for everyone; its first grade that day is free.",
+    "Free to start, at whiteboard.venv.in."
+  ]
+}

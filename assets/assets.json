@@ -1,0 +1,11 @@
+{
+  "whiteboard-studio-poster.jpg": {
+    "description": "Title card of the Whiteboard Studio intro: logo, 'Learn system design. Practise it. Get graded.' on a dark dotted background. 16:9.",
+    "regions": { "headline": [0.22, 0.38, 0.78, 0.6] }
+  },
+  "whiteboard-studio-card.png": {
+    "description": "Link-preview card: Whiteboard Studio logo and 'Learn system design. Practise it. Get graded at your level.' 1200×630.",
+    "regions": { "line": [0.27, 0.48, 0.73, 0.64] }
+  },
+  "logo.svg": { "description": "The Whiteboard Studio logo mark (used by title and closing scenes; not a scene by itself)." }
+}
