@@ -89,4 +89,5 @@ contents of `upload.txt` (title, description, hashtags) and anything that looked
 - Never print or copy `.env`, API keys or `~/.codex/auth.json`.
 - Change content in `storyboard.json`. Don't edit `src/`, `engine/`, `brand/` or `brand.json` unless the user asks.
   `brand/TEMPLATE.md` is the agreed look (frame, type, colour meanings) for both engines; check stills against it.
+- If you do change `src/` or `engine/`, run `npm test` (free: no planner, no ElevenLabs, about 10 s) before rendering.
 - Don't delete or overwrite anything in `shorts/` without asking (see "Before you run").

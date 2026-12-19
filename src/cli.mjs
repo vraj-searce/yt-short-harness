@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { ROOT, SHORTS, slugify, need, log, run, readJSON, writeJSON } from "./lib.mjs";
 import { validate, styleNotes, schedule, usePace, paced } from "./storyboard.mjs";
-import { plan, check, fit, firstViewer, usePlanner, plannerName } from "./plan.mjs";
+import { plan, check, fit, firstViewer, usePlanner, plannerName, contentOf } from "./plan.mjs";
 import { prepareMedia, assetUrl } from "./media.mjs";
 import { render, stills, facts } from "./render.mjs";
 import { speak, lines as spokenLines, hasNarration, elevenKey } from "./voice.mjs";
@@ -215,9 +215,9 @@ if (o.storyboard) {
     try {
       if (o.check) h.save(sb = await check(about, sb, h));
       if (o.review) {
-        const before = JSON.stringify(sb);
+        const before = contentOf(sb);
         h.save(sb = await firstViewer(about, sb, { ...h, review }));
-        if (JSON.stringify(sb) !== before) h.save(sb = await check(about, sb, h));
+        if (contentOf(sb) !== before) h.save(sb = await check(about, sb, h));
       }
       if (hooks.measure && hasNarration(sb)) h.save(sb = await fit(about, sb, h));
     } catch (e) {
@@ -232,18 +232,18 @@ if (o.storyboard) {
     failed(e, last);
   }
 }
+// Validate before saving: an imported storyboard that doesn't pass must not replace the last good one.
+const errs = validate(sb);
+if (errs.length) {
+  console.error(`The storyboard has problems${o.storyboard ? " (nothing was saved)" : ""}:\n` + errs.map((e) => `  - ${e}`).join("\n"));
+  process.exit(1);
+}
 const slug = slugOf(sb);
 const dir = path.join(SHORTS, slug);
 fs.mkdirSync(dir, { recursive: true });
 if (o.check || o.review || !o.storyboard || path.resolve(o.storyboard) !== path.join(dir, "storyboard.json")) writeJSON(path.join(dir, "storyboard.json"), sb);
 log(`storyboard: ${path.relative(ROOT, path.join(dir, "storyboard.json"))}`);
 if (o.planOnly || o.check || o.review) process.exit(0);
-
-const errs = validate(sb);
-if (errs.length) {
-  console.error("The storyboard has problems:\n" + errs.map((e) => `  - ${e}`).join("\n"));
-  process.exit(1);
-}
 const notes = styleNotes(sb, { narration: hasNarration(sb) });
 if (notes.length) log("hints (it still renders):\n" + notes.map((e) => `  - ${e}`).join("\n"));
 

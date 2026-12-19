@@ -66,6 +66,7 @@ export function codexBin() {
 }
 
 function needPlanner() {
+  if (testPlanner) return;
   if (PLANNER.cli !== "codex") return need("claude");
   if (!codexBin()) throw new Error("Codex isn't installed: there's no `codex` on PATH and none bundled with the VS Code extension. Set CODEX_BIN to its path, or use --planner claude.");
 }
@@ -133,7 +134,7 @@ async function ask(prompt, model, { schema = SCHEMA, dir = null, images = [] } =
 /** One planner call with any JSON Schema (the HyperFrames composition uses it). */
 export async function askPlanner(prompt, schema, { model, dir, images } = {}) {
   needPlanner();
-  return ask(prompt, model, { schema, dir, images });
+  return askImpl(prompt, model, { schema, dir, images });
 }
 
 /** `codex exec`: read-only sandbox, nothing saved, the answer held to the schema and read from its last message. */
@@ -165,12 +166,16 @@ async function askCodex(prompt, model, { schema, images, cwd, env }) {
  * Later passes (facts, length, review) only have to pass validation: their style hints are printed, because
  * they mustn't restructure the short, and a hand-written storyboard may break a style rule on purpose.
  */
+let askImpl = (...a) => ask(...a), testPlanner = false;
+/** For tests: replace the planner call with fn(prompt, model, opts) → answer (null restores the real one). */
+export function usePlannerForTests(fn) { testPlanner = !!fn; askImpl = fn || ((...a) => ask(...a)); }
+
 async function settle(prompt, retry, { model, tries, what, schema, dir, images, unwrap = (x) => x, strict = true }) {
   for (let attempt = 1; attempt <= tries; attempt++) {
     log(`${what}${attempt > 1 ? ` (try ${attempt})` : ""}…`);
     let sb;
     try {
-      sb = unwrap(await ask(prompt, model, { schema, dir, images }));
+      sb = unwrap(await askImpl(prompt, model, { schema, dir, images }));
     } catch (e) {
       if (e.fatal || attempt === tries) throw e;
       log(`couldn't read the answer (${e.message.slice(0, 160)}); asking again`);
@@ -192,6 +197,9 @@ async function settle(prompt, retry, { model, tries, what, schema, dir, images, 
 const stageOnly = (sb) => JSON.stringify(sb.scenes.map((s) => s.type !== "visual" ? s.type : {
   ...s, label: 0, headline: 0, say: 0, steps: (s.steps || []).map((st) => (st.do || []).map((a) => ({ ...a, text: 0, tone: 0 }))),
 }));
+
+/** What a pass can change, ignoring key order and the "topic" tag: the stages, and every line of text. */
+export const contentOf = (sb) => JSON.stringify([stageOnly(sb), [...lines(sb)].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))]);
 
 /** Every piece of on-screen text, keyed by where it sits, so we can say what a check changed. */
 function lines(sb) {
@@ -260,29 +268,39 @@ export async function plan(topic, { model, tries = 3, facts, measure, review, sa
   if (facts) await pass((x) => check(topic, x, o));
   if (measure) await pass((x) => fit(topic, x, o));
   if (review) {
-    const before = stageOnly(sb);
+    // any change, words included: a review that only rewords ("two jobs" → "six jobs") can still state a wrong number
+    const before = contentOf(sb);
     await pass((x) => firstViewer(topic, x, o));
-    if (facts && stageOnly(sb) !== before) await pass((x) => check(topic, x, o));
+    if (facts && contentOf(sb) !== before) await pass((x) => check(topic, x, o));
     if (measure) await pass((x) => fit(topic, x, o));
   }
   return { ...sb, topic };
 }
 
 /** With narration a short can't be squeezed, so if it runs long, the planner cuts words (twice at most). */
-export async function fit(topic, sb, { model, tries = 3, measure, save = () => {} }) {
+export async function fit(topic, sb, { model, tries = 3, measure, facts, save = () => {} }) {
   const { base } = setup(topic);
+  let trimmed = false;
   for (let round = 1; round <= 2; round++) {
     const m = await measure(sb);
     log(`narrated, it runs ${m.seconds.toFixed(1)} s`);
-    if (!m.over) return sb;
+    if (!m.over) break;
     const words = Math.ceil(m.over * 2.6 * pace()) + 4; // over is in played seconds; words are spoken at timeline rate
     const ask = `${base}\n\n## Your storyboard\n\n${JSON.stringify(sb)}\n\n## It's too long\n\nNarrated, it runs ${m.seconds.toFixed(1)} s; a Short must end by 59 s. Cut about ${words} spoken words (or a step) where it loses least: repeated ideas, filler, a step that adds nothing new. Keep every "ask", the facts and the stages' numbers. Return the whole storyboard.`;
     const retry = (bad, errs) => `${ask}\n\n## Your shorter storyboard\n\n${JSON.stringify(bad)}\n\n## It has these problems: fix them and return the whole storyboard\n\n${errs.map((e) => `- ${e}`).join("\n")}`;
     sb = await settle(ask, retry, { model, tries, what: `trimming ${m.over.toFixed(1)} s`, strict: false });
     save(sb);
+    trimmed = true;
+  }
+  if (!trimmed) return sb;
+  // Trimming rewrote lines after the fact check, so check the final words once more (it may reword them).
+  if (facts) {
+    sb = await check(topic, sb, { model, tries, facts });
+    save(sb);
   }
   const m = await measure(sb);
-  if (m.over) throw new Error(`the narrated short still runs ${m.seconds.toFixed(1)} s; cut about ${Math.ceil(m.over * 2.6 * pace()) + 2} spoken words or a step`);
+  if (m.over) throw new Error(`the narrated short still runs ${m.seconds.toFixed(1)} s${facts ? " after the last fact check" : ""}; cut about ${Math.ceil(m.over * 2.6 * pace()) + 2} spoken words or a step, then run --check`);
+  log(`narrated, it runs ${m.seconds.toFixed(1)} s`);
   return sb;
 }
 

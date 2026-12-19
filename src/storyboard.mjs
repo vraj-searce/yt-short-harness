@@ -424,6 +424,8 @@ export function validate(sb) {
   (sb.scenes || []).forEach((s, i) => {
     const at = `scenes[${i}] (${s.type})`;
     if (!SCENE_TYPES.includes(s.type)) return errs.push(`${at}: unknown type`);
+    if (s.duration !== undefined && s.duration !== null && !(typeof s.duration === "number" && Number.isFinite(s.duration) && s.duration > 0 && s.duration <= 59))
+      errs.push(`${at}: "duration" must be a number of seconds above 0 and at most 59 (or left out, to time it to the narration); it is ${JSON.stringify(s.duration)}`);
     const needs = (k) => { if (!s[k] || (Array.isArray(s[k]) && !s[k].length)) errs.push(`${at}: needs "${k}"`); };
     const long = (k, max) => { if (s[k] && wordsIn(s[k]) > max) errs.push(`${at}: "${k}" has ${wordsIn(s[k])} words; keep it to ${max}`); };
     switch (s.type) {

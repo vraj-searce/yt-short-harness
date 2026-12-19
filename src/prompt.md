@@ -149,7 +149,7 @@ Files available for `image` / `video` scenes:
 
 {{ASSETS}}
 
-Leave `duration` out: the harness times every scene and step to the narration.
+Leave `duration` out: the harness times every scene and step to the narration. If you do set one, it is a number of seconds above 0 and at most 59 (a string such as "5" is refused).
 
 Also return `title` (the YouTube title, ≤ 60 characters, no clickbait), `description` (2–3 plain sentences: what it explains, then the URL {{URL}}) and `hashtags` (3–5, including #shorts and #systemdesign).
 

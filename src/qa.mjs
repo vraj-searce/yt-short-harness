@@ -6,7 +6,9 @@ import { loudness } from "./audio.mjs";
 
 /** Times where one frame differs sharply from the last, other than at scene changes (where that's fine). */
 export async function jumps(mp4, story) {
-  const out = await run("ffmpeg", ["-hide_banner", "-i", mp4, "-vf", "select='gt(scene,0.18)',showinfo", "-f", "null", "-"]).catch((e) => String(e));
+  // showinfo logs to stderr, so read that (stdout is empty with -f null)
+  const out = await run("ffmpeg", ["-hide_banner", "-i", mp4, "-vf", "select='gt(scene,0.18)',showinfo", "-f", "null", "-"], { stderr: true }).catch(() => null);
+  if (out === null) return null; // ffmpeg failed: qa() says the check didn't run, rather than "no jumps"
   const times = [...String(out).matchAll(/pts_time:([0-9.]+)/g)].map((m) => +m[1]);
   const bounds = story.scenes.map((s) => s.start);
   return times.filter((t) => !bounds.some((b) => Math.abs(t - b) < 0.6));
@@ -47,7 +49,8 @@ export async function qa(mp4, story, issues, dir) {
   const report = { file: path.basename(mp4), ...(await probe(mp4)), layoutIssues: issues, jumps: await jumps(mp4, story), warnings: [] };
   if (report.duration > 60) report.warnings.push(`${report.duration.toFixed(1)} s is over 60 s; YouTube may not treat it as a Short`);
   if (report.height / report.width < 1.7) report.warnings.push("not vertical 9:16");
-  if (report.jumps.length) report.warnings.push(`sudden jumps at ${report.jumps.map((t) => t.toFixed(2)).join(", ")} s: look at those moments`);
+  if (report.jumps === null) report.warnings.push("the check for sudden jumps couldn't run (ffmpeg failed reading the video)");
+  else if (report.jumps.length) report.warnings.push(`sudden jumps at ${report.jumps.map((t) => t.toFixed(2)).join(", ")} s: look at those moments`);
   if (issues.length) report.warnings.push(...issues);
   if (report.hasAudio) {
     // YouTube plays everything at about -14 LUFS; quieter sounds weak next to other Shorts, peaks above -1 dB can clip

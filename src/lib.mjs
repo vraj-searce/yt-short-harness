@@ -52,16 +52,18 @@ export function need(cmd) {
   if (r.status !== 0) throw new Error(`${cmd} is not installed or not on PATH.`);
 }
 
-/** Run a command, resolve with stdout; reject with stderr. */
-/** Run a command; resolves with its stdout. With anyExit, a non-zero exit still resolves with stdout (spawn errors still reject). */
-export function run(cmd, args, { input, cwd, env, anyExit = false } = {}) {
+/**
+ * Run a command; resolves with its stdout (with `stderr: true`, its stderr: where ffmpeg writes filter logs such as
+ * showinfo). With anyExit, a non-zero exit still resolves (spawn errors still reject).
+ */
+export function run(cmd, args, { input, cwd, env, anyExit = false, stderr = false } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     let out = "", err = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
     child.on("error", reject);
-    child.on("close", (code) => (code === 0 || anyExit ? resolve(out) : reject(new Error(`${cmd} exited ${code}: ${err.slice(-2000)}`))));
+    child.on("close", (code) => (code === 0 || anyExit ? resolve(stderr ? err : out) : reject(new Error(`${cmd} exited ${code}: ${err.slice(-2000)}`))));
     if (input !== undefined) child.stdin.end(input);
     else child.stdin.end();
   });
@@ -69,4 +71,13 @@ export function run(cmd, args, { input, cwd, env, anyExit = false } = {}) {
 
 export const log = (...a) => console.log("·", ...a);
 export const readJSON = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
-export const writeJSON = (f, v) => fs.writeFileSync(f, JSON.stringify(v, null, 2) + "\n");
+/** Written to a side file and renamed into place, so an interrupted write never leaves half a file. */
+export const writeJSON = (f, v) => {
+  const tmp = `${f}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(v, null, 2) + "\n");
+    fs.renameSync(tmp, f);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+};

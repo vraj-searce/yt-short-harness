@@ -362,6 +362,17 @@ To use the harness for another brand, change this file and `assets/logo.svg`.
 - Check before trusting: a still per step, the contact sheet, and the jump detector. They caught every problem
   that made it into a draft.
 
+## Tests
+
+`npm test` runs the regression tests in `tests/` with Node's own test runner: free and offline (a fake planner
+stands in for Claude or Codex, nothing is narrated), about 10 s. They cover:
+
+- the jump check finding a known hard cut (and saying so when it couldn't run);
+- an invalid imported storyboard leaving the saved one untouched;
+- the final words being fact-checked after a review rewords them or a trim cuts them;
+- scene durations that aren't finite, positive numbers being refused;
+- the bundled examples passing validation.
+
 ## Needs
 
 - An ElevenLabs API key for the narration (above). Each short's script is roughly 650–1,000 characters (half that is billed on turbo), plus
